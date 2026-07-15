@@ -1,0 +1,31 @@
+name: 'sample_project'
+version: '1.0.0'
+
+profile: 'sample_project'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  sample_project:
+    example:
+      +materialized: view
+    silver:
+      +schema: silver
+      +materialized: table
+      +engine: MergeTree()
+      +order_by: tuple()
+    gold:
+      +schema: gold
+      +materialized: table
+      +engine: MergeTree()
+      +order_by: tuple()
+

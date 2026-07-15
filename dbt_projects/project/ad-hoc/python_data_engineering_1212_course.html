@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python Data Engineering Practice with 1212.mn</title>
+<style>
+:root{--ink:#18202a;--muted:#5a6675;--line:#d8dee8;--brand:#005baa;--accent:#2b8a3e;--bg:#f7f9fc;--panel:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+header{background:#fff;border-bottom:1px solid var(--line);padding:28px clamp(18px,4vw,56px)}
+h1{margin:0 0 8px;font-size:clamp(28px,4vw,44px);letter-spacing:0}.subtitle{margin:0;color:var(--muted);max-width:900px}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;padding:24px clamp(18px,4vw,56px)}
+nav{position:sticky;top:16px;align-self:start;background:var(--panel);border:1px solid var(--line);padding:16px}
+nav a{display:block;color:var(--brand);text-decoration:none;padding:7px 0}nav a:hover{text-decoration:underline}
+.timer{margin-top:14px;padding:12px;border:1px solid var(--line);background:#f2f6fb}.timer strong{display:block;font-size:28px}
+button{border:1px solid var(--brand);background:var(--brand);color:#fff;padding:8px 10px;cursor:pointer;margin:6px 4px 0 0}
+button.secondary{background:#fff;color:var(--brand)}.progress-wrap{margin-top:14px;height:12px;border:1px solid var(--line);background:#fff}
+.progress-bar{height:100%;width:0%;background:var(--accent);transition:width .2s ease}.card,.course-section{background:var(--panel);border:1px solid var(--line);padding:22px;margin-bottom:18px}
+h2{margin-top:0;font-size:24px}h3{margin-bottom:6px}.tool{color:var(--muted)}pre{overflow:auto;background:#111827;color:#f8fafc;padding:14px}
+code{font-family:Consolas,Monaco,monospace}.agenda{width:100%;border-collapse:collapse}.agenda th,.agenda td{border-bottom:1px solid var(--line);padding:8px;text-align:left}
+.complete{display:block;margin-top:12px;font-weight:600}.sources a{color:var(--brand)}
+@media(max-width:820px){.layout{grid-template-columns:1fr}nav{position:static}}
+@media print{body{background:#fff}nav,.timer,button,.complete{display:none}.layout{display:block;padding:0}.card,.course-section{border:0;page-break-inside:avoid}a{color:#000;text-decoration:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Python Data Engineering Practice with 1212.mn</h1>
+<p class="subtitle">A 60-minute instructor-led course for intermediate learners using one coherent mini-pipeline built on official Mongolia National Statistics Office open data.</p>
+</header>
+<div class="layout">
+<nav aria-label="Course navigation">
+<strong>Sections</strong>
+<a href="#outcomes">Outcomes</a>
+<a href="#sources">Sources</a>
+<a href="#agenda">Agenda</a>
+<a href="#pipeline">Pipeline</a>
+<a href="#section-1">1. Ingestion</a>
+<a href="#section-2">2. Pandas ETL</a>
+<a href="#section-3">3. CDC Events</a>
+<a href="#section-4">4. Async Automation</a>
+<a href="#section-5">5. Config</a>
+<a href="#section-6">6. Metrics</a>
+<a href="#section-7">7. Tracing</a>
+<a href="#recap">Recap</a>
+<div class="timer">
+<span>Countdown</span>
+<strong id="time">60:00</strong>
+<button id="start">Start</button><button id="pause" class="secondary">Pause</button><button id="reset" class="secondary">Reset</button>
+<div class="progress-wrap" aria-label="Section completion progress"><div id="progress" class="progress-bar"></div></div>
+<p id="progressText">0 of 7 complete</p>
+</div>
+</nav>
+<main>
+<section id="outcomes" class="card">
+<h2>Learning Outcome</h2>
+<p>By the end, learners can build and test a small Python data engineering pipeline that extracts official 1212.mn data, transforms it, emits CDC-style events, automates API calls, externalizes configuration, records metrics, and traces pipeline execution.</p>
+</section>
+<section id="sources" class="card sources">
+<h2>Source Information</h2>
+<ul>
+<li>Source deck: <code>Python_in_Data_Engineering_v3.pptx</code></li>
+<li>Main open-data page: <a href="https://www.1212.mn/mn/data-base/open-data">1212.mn open data</a></li>
+<li>POST data API docs: <a href="https://opendata.1212.mn/en/doc/Api/POST-api-Data">POST /api/Data</a></li>
+<li>GET metadata API docs: <a href="https://opendata.1212.mn/en/doc/Api/GET-api-Itms-id">GET /api/Itms/{id}</a></li>
+</ul>
+</section>
+<section id="agenda" class="card">
+<h2>60-Minute Agenda</h2>
+<table class="agenda"><thead><tr><th>Segment</th><th>Minutes</th></tr></thead><tbody>
+<tr><td>Setup and course introduction</td><td>5</td></tr>
+<tr><td>Section 1: Data Ingestion & Extraction</td><td>7</td></tr>
+<tr><td>Section 2: ETL / ELT Pipelines</td><td>7</td></tr>
+<tr><td>Section 3: CDC & Streaming Ingestion</td><td>7</td></tr>
+<tr><td>Section 4: Infrastructure & Automation</td><td>7</td></tr>
+<tr><td>Section 5: Configuration & Secrets Management</td><td>7</td></tr>
+<tr><td>Section 6: Monitoring & Alerting</td><td>7</td></tr>
+<tr><td>Section 7: Pipeline Observability & Lineage Tracing</td><td>7</td></tr>
+<tr><td>Final recap</td><td>6</td></tr>
+</tbody></table>
+</section>
+<section id="pipeline" class="card">
+<h2>Pipeline Scenario</h2>
+<p><code>1212 API -> Pandas transformation -> CDC event creation -> Async API automation -> Environment configuration -> Prometheus metrics -> OpenTelemetry tracing</code></p>
+<pre><code>payload = {
+  "tbl_id": "DT_NSO_2600_004V1",
+  "Period": ["201701", "201702", "201703"],
+  "CODE": ["1", "2"],
+  "CODE1": ["101"]
+}</code></pre>
+</section>
+<section id="section-1" class="course-section"><h2>1. Data Ingestion & Extraction</h2><p class="tool">Representative tool: <strong>requests</strong></p><p>Call the official 1212 POST endpoint and prove HTTP success, API success, row count, periods, status codes, and documented values.</p><pre><code>api_response = fetch_1212_data(config)
+raw_rows = validate_api_rows(api_response)
+assert len(raw_rows) == 6</code></pre><h3>Practice</h3><p>Reorder requested periods and show the equality checks still pass.</p><h3>Equality tests</h3><ul><li>Returned row count equals expected row count.</li><li>Returned values equal 3577, 1599, 3746, 1633, 3802, and 1686.</li></ul><details><summary>Reference solution</summary><p>Use <code>config.payload(periods=("201703","201701","201702"))</code>, fetch, then compare period sets.</p></details><label class="complete"><input type="checkbox" data-section="1"> Mark section complete</label></section>
+<section id="section-2" class="course-section"><h2>2. ETL / ELT Pipelines</h2><p class="tool">Representative tool: <strong>pandas</strong></p><p>Normalize the raw JSON into a typed DataFrame and prove totals are preserved.</p><pre><code>df = normalize_records(raw_rows)
+monthly_totals = calculate_monthly_totals(df)
+validate_dataframe(df, raw_rows)</code></pre><h3>Practice</h3><p>Add a status label column without changing row count or totals.</p><h3>Equality tests</h3><ul><li>Transformed total equals raw API total.</li><li>Monthly totals equal 5176, 5379, and 5488.</li><li>No duplicate business keys exist.</li></ul><details><summary>Reference solution</summary><p>Copy the DataFrame, map status code to labels, then assert unchanged length and value sum.</p></details><label class="complete"><input type="checkbox" data-section="2"> Mark section complete</label></section>
+<section id="section-3" class="course-section"><h2>3. CDC & Streaming Ingestion</h2><p class="tool">Representative tool: <strong>kafka-python</strong></p><p>Create Kafka-compatible CDC events from monthly snapshot differences without requiring a real broker.</p><pre><code>events = create_cdc_events(df)
+round_tripped = json.loads(json.dumps(events))
+replayed = replay_cdc_events(round_tripped)</code></pre><h3>Practice</h3><p>Count insert and update events, then explain why only the first month inserts.</p><h3>Equality tests</h3><ul><li>Events survive JSON serialize/deserialize round trips.</li><li>Replaying events produces the final monthly snapshot.</li><li>Replayed latest-period total equals 5488.</li></ul><details><summary>Reference solution</summary><p>Count events by <code>op</code>; expected counts are two inserts and four updates.</p></details><label class="complete"><input type="checkbox" data-section="3"> Mark section complete</label></section>
+<section id="section-4" class="course-section"><h2>4. Infrastructure & Automation</h2><p class="tool">Representative tool: <strong>asyncio</strong></p><p>Use <code>asyncio.to_thread</code> to retrieve statistical data and metadata concurrently.</p><pre><code>data, metadata = await fetch_resources_async(config)
+assert validate_api_rows(data) == raw_rows
+assert metadata["tbl_id"] == config.table_id</code></pre><h3>Practice</h3><p>Try a lower timeout or a failing metadata task and inspect the clear error.</p><h3>Equality tests</h3><ul><li>Asynchronous rows equal synchronous rows.</li><li>Metadata contains the correct table ID.</li><li>One failed task produces a clear error.</li></ul><details><summary>Reference solution</summary><p>Inject a metadata fetcher that raises <code>RuntimeError</code> and assert the wrapped message is explicit.</p></details><label class="complete"><input type="checkbox" data-section="4"> Mark section complete</label></section>
+<section id="section-5" class="course-section"><h2>5. Configuration & Secrets Management</h2><p class="tool">Representative tool: <strong>python-dotenv</strong></p><p>Move API base URL, table ID, timeout, expected row count, and fallback mode into environment configuration.</p><pre><code>config = load_config(Path(".env"))
+assert config.table_id == "DT_NSO_2600_004V1"
+assert isinstance(config.allow_cached_fallback, bool)</code></pre><h3>Practice</h3><p>Parse fallback as false and prove it is the Boolean <code>False</code>.</p><h3>Equality tests</h3><ul><li>Loaded values equal active runtime configuration.</li><li>Required settings exist.</li><li>Numeric and Boolean values parse correctly.</li></ul><details><summary>Reference solution</summary><p>Call <code>load_config(environ={...})</code> with string values and assert typed results. Print token placeholders only.</p></details><label class="complete"><input type="checkbox" data-section="5"> Mark section complete</label></section>
+<section id="section-6" class="course-section"><h2>6. Monitoring & Alerting</h2><p class="tool">Representative tool: <strong>prometheus-client</strong></p><p>Generate in-memory metrics for API request count, latency, row count, total value, latest-period total, and validation failures.</p><pre><code>registry, text = build_metrics(df)
+assert get_metric_value(registry, "nso_returned_row_count", {"table_id": config.table_id}) == len(df)</code></pre><h3>Practice</h3><p>Record one validation failure and confirm the counter changes.</p><h3>Equality tests</h3><ul><li>Metric row count equals DataFrame row count.</li><li>Metric total equals DataFrame total.</li><li>Latest-period metric equals the Pandas calculation.</li></ul><details><summary>Reference solution</summary><p>Call <code>build_metrics(df, validation_failures=1)</code> and inspect <code>nso_validation_failures_total</code>.</p></details><label class="complete"><input type="checkbox" data-section="6"> Mark section complete</label></section>
+<section id="section-7" class="course-section"><h2>7. Pipeline Observability & Lineage Tracing</h2><p class="tool">Representative tool: <strong>opentelemetry-sdk</strong></p><p>Create one parent pipeline span and child spans for extraction, transformation, and validation using an in-memory exporter.</p><pre><code>traced_df, spans = trace_pipeline(api_response, config, run_id="classroom-run-001")
+by_name = {span.name: span for span in spans}
+assert by_name["nso_pipeline"].attributes["table.id"] == config.table_id</code></pre><h3>Practice</h3><p>Change the run ID and prove it appears on the parent span.</p><h3>Equality tests</h3><ul><li>All child spans share the same trace ID.</li><li>Recorded row counts equal pipeline results.</li><li>Recorded totals equal Pandas results.</li><li>Run ID and table ID appear on the parent span.</li></ul><details><summary>Reference solution</summary><p>Trace with a new run ID, build a dictionary by span name, then assert the parent attributes.</p></details><label class="complete"><input type="checkbox" data-section="7"> Mark section complete</label></section>
+<section id="recap" class="card"><h2>Final Recap</h2><p>The same six official rows move through every layer. Learners should leave with one core habit: each data engineering step needs executable equality checks that prove what changed and what stayed correct.</p></section>
+</main>
+</div>
+<script>
+let total=60*60,remaining=total,timer=null;const timeEl=document.getElementById('time');
+function renderTime(){const m=String(Math.floor(remaining/60)).padStart(2,'0');const s=String(remaining%60).padStart(2,'0');timeEl.textContent=`${m}:${s}`}
+document.getElementById('start').addEventListener('click',()=>{if(timer)return;timer=setInterval(()=>{remaining=Math.max(0,remaining-1);renderTime();if(remaining===0){clearInterval(timer);timer=null}},1000)});
+document.getElementById('pause').addEventListener('click',()=>{clearInterval(timer);timer=null});
+document.getElementById('reset').addEventListener('click',()=>{clearInterval(timer);timer=null;remaining=total;renderTime()});
+const boxes=Array.from(document.querySelectorAll('input[type="checkbox"][data-section]'));
+function updateProgress(){const done=boxes.filter(box=>box.checked).length;document.getElementById('progress').style.width=`${(done/boxes.length)*100}%`;document.getElementById('progressText').textContent=`${done} of ${boxes.length} complete`}
+boxes.forEach(box=>box.addEventListener('change',updateProgress));renderTime();updateProgress();
+</script>
+</body>
+</html>

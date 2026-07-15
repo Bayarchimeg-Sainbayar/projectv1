@@ -1,0 +1,104 @@
+version: 2
+
+models:
+  - name: gld_sales_monthly_territory_channel
+    description: >
+      Monthly sales by territory and channel. Grain: one row per
+      (month_start, territory_id, channel). product_revenue = sum(subtotal),
+      total_invoiced = sum(total_due), channel = Online/Reseller.
+    columns:
+      - name: month_start
+        description: First day of the order month.
+        data_tests: [not_null]
+      - name: channel
+        description: Online or Reseller, from is_online_order.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Online', 'Reseller']
+      - name: territory_id
+        description: Territory key (0 = Unknown).
+        data_tests: [not_null]
+      - name: total_invoiced
+        description: sum(header.total_due), incl. tax and freight.
+        data_tests: [not_null]
+      - name: product_revenue
+        description: sum(header.subtotal), before tax and freight.
+        data_tests: [not_null]
+
+  - name: gld_product_sales_yearly
+    description: >
+      Yearly product performance. Grain: one row per (sales_year, product_id).
+      product_revenue = sum(detail.line_total). Product-grain money only.
+    columns:
+      - name: sales_year
+        data_tests: [not_null]
+      - name: product_id
+        data_tests: [not_null]
+      - name: product_revenue
+        description: sum(detail.line_total) for the product-year.
+        data_tests: [not_null]
+      - name: units_sold
+        data_tests: [not_null]
+
+  - name: gld_customer_yearly
+    description: >
+      Yearly customer lifecycle. Grain: one row per (sales_year, customer_id).
+      Supports retention and revenue-concentration analysis.
+    columns:
+      - name: sales_year
+        data_tests: [not_null]
+      - name: customer_id
+        data_tests: [not_null]
+      - name: is_new_customer_year
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+      - name: total_invoiced
+        data_tests: [not_null]
+
+  - name: gld_sales_person_yearly
+    description: >
+      Yearly reseller-channel sales-person performance. Grain: one row per
+      (sales_year, sales_person_id). Online orders (NULL rep) are excluded.
+    columns:
+      - name: sales_year
+        data_tests: [not_null]
+      - name: sales_person_id
+        data_tests: [not_null]
+      - name: sales_person_name
+        data_tests: [not_null]
+      - name: total_invoiced
+        data_tests: [not_null]
+
+  - name: gld_category_sales_monthly
+    description: >
+      Monthly product-category sales (merchandising). Grain: one row per
+      (month_start, category_name, subcategory_name). Revenue uses line_total.
+    columns:
+      - name: month_start
+        data_tests: [not_null]
+      - name: category_name
+        data_tests: [not_null]
+      - name: subcategory_name
+        data_tests: [not_null]
+      - name: product_revenue
+        data_tests: [not_null]
+
+  - name: gld_order_fulfillment_monthly
+    description: >
+      Monthly order-fulfillment health by territory. Grain: one row per
+      (month_start, territory_id). Operations view built from header dates.
+    columns:
+      - name: month_start
+        data_tests: [not_null]
+      - name: territory_id
+        data_tests: [not_null]
+      - name: on_time_rate_pct
+        description: Share of orders shipped on/before due date (100 in this dataset).
+        data_tests: [not_null]
+      - name: avg_ship_lag_days
+        data_tests: [not_null]

@@ -9,7 +9,37 @@ plugins:
   - name: tap-postgres
     variant: meltanolabs
     pip_url: meltanolabs-tap-postgres
+    config:
+      host: $TAP_POSTGRES_HOST
+      port: $TAP_POSTGRES_PORT
+      database: $TAP_POSTGRES_DATABASE
+      user: $TAP_POSTGRES_USER
+      password: $TAP_POSTGRES_PASSWORD
+      filter_schemas:
+        - person
+        - sales
+        - humanresources
+        - production
+        - purchasing
+      default_replication_method: FULL_TABLE
+      stream_maps:
+        "*":
+          __alias__: __stream_name__.replace('-', '_')
   loaders:
   - name: target-clickhouse
     variant: shaped-ai
     pip_url: git+https://github.com/shaped-ai/target-clickhouse.git
+    config:
+      host: $TARGET_CLICKHOUSE_HOST
+      port: $TARGET_CLICKHOUSE_PORT
+      database: $TARGET_CLICKHOUSE_DATABASE
+      username: $TARGET_CLICKHOUSE_USERNAME
+      password: $TARGET_CLICKHOUSE_PASSWORD
+      default_target_schema: bronze
+      engine: MergeTree
+      overwrite_schema: true
+      load_method: overwrite
+jobs:
+- name: postgres-to-clickhouse
+  tasks:
+  - tap-postgres target-clickhouse

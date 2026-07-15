@@ -1,0 +1,20 @@
+name: dama-de
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - jupyterlab
+  - notebook
+  - ipykernel
+  - pandas
+  - numpy
+  - openpyxl
+  - xlsxwriter
+  - matplotlib
+  - seaborn
+  - sqlalchemy
+  - psycopg            # PostgreSQL driver (v3) -> postgresql+psycopg://
+  - python-dotenv      # read connection settings from .env
+  - pip
+  - pip:
+      - clickhouse-connect   # ClickHouse HTTP client (not on conda-forge)

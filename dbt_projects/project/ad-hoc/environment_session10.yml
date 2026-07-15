@@ -1,0 +1,19 @@
+name: dama-de
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - jupyterlab
+  - notebook
+  - ipykernel
+  - pandas
+  - numpy
+  - matplotlib
+  - seaborn
+  - sqlalchemy
+  - psycopg
+  - python-dotenv
+  - pip
+  - pip:
+      - clickhouse-connect
+# Same `dama-de` environment as Session 9 — if you built it there, just `conda activate dama-de`.

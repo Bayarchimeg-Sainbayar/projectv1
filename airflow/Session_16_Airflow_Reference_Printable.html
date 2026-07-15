@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Session 16 - Airflow in Practice Reference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  @page { size: A4; margin: 8mm; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: #111; background: #fff; font-size: 8.4px; line-height: 1.25; }
+  .noprint { text-align: right; margin: 5px auto; width: 194mm; }
+  .noprint button { font-size: 12px; padding: 6px 12px; cursor: pointer; }
+  .page { width: 194mm; margin: 0 auto; padding: 1mm 0; page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  h1 { font-size: 15px; margin-bottom: 2px; }
+  h2 { font-size: 11px; margin: 7px 0 3px; page-break-after: avoid; border-bottom: 1.5px solid #333; }
+  h3 { font-size: 9.5px; margin: 5px 0 2px; }
+  code { font-family: Consolas, Monaco, monospace; background: #f1f4f8; border: 1px solid #d7dde6; border-radius: 3px; padding: 0 2px; }
+  pre { font-family: Consolas, Monaco, monospace; background: #0f1420; color: #e6edf3; border-radius: 5px; padding: 6px 8px; font-size: 7.8px; line-height: 1.35; margin: 3px 0; white-space: pre-wrap; }
+  pre .c { color: #8a97a8; } pre .k { color: #6cb6ff; } pre .s { color: #7ee0a6; } pre .f { color: #f2c14e; }
+  .sub { color: #444; font-size: 8.6px; margin-bottom: 5px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  table { width: 100%; border-collapse: collapse; margin: 3px 0; page-break-inside: avoid; }
+  th, td { border: 1px solid #888; padding: 1.5px 4px; vertical-align: top; text-align: left; }
+  th { background: #edf2f7; text-transform: uppercase; font-size: 7px; }
+  td.k { font-family: Consolas, Monaco, monospace; white-space: nowrap; }
+  .note { border: 1.3px solid #111; border-radius: 5px; padding: 4px 7px; margin: 4px 0; font-size: 8.2px; }
+  .warn { border-color: #b42318; background: #fdf2f1; }
+  .ok { border-color: #1f7a44; background: #eefaf1; }
+  .state { font-family: Consolas, monospace; font-weight: 700; }
+  .fill { border: 1px dashed #999; border-radius: 4px; min-height: 12px; padding: 3px 5px; margin: 2px 0; font-size: 8px; color:#333;}
+  @media print { .noprint { display: none; } body { font-size: 8.1px; } }
+</style>
+</head>
+<body>
+<div class="noprint"><button onclick="window.print()">Print</button></div>
+
+<section class="page">
+  <h1>Session 16 - Airflow in Practice: dependencies, retries, reading a failed run</h1>
+  <div class="sub">Board sentence: <em>Pipelines fail. You are measured by how fast you read the log, find the cause, and get the run green again.</em></div>
+
+  <h2>The Session 16 DAG (adventureworks_pipeline_parallel)</h2>
+  <pre><span class="c"># fan-out to parallel gold per domain, fan-in to one test gate</span>
+meltano_run <span class="f">&gt;&gt;</span> dbt_build_silver <span class="f">&gt;&gt;</span> [dbt_gold_sales, dbt_gold_purchasing,
+                                    dbt_gold_production, dbt_gold_hr] <span class="f">&gt;&gt;</span> dbt_test_gold
+<span class="c"># task &gt;&gt; [list] = FAN-OUT      [list] &gt;&gt; task = FAN-IN</span></pre>
+
+  <div class="grid">
+    <div>
+      <h3>Dependencies</h3>
+      <table>
+        <tr><td class="k">a &gt;&gt; b</td><td>b runs after a</td></tr>
+        <tr><td class="k">a &lt;&lt; b</td><td>a runs after b</td></tr>
+        <tr><td class="k">a &gt;&gt; [b, c]</td><td>fan-out: b and c after a (parallel)</td></tr>
+        <tr><td class="k">[b, c] &gt;&gt; d</td><td>fan-in: d after BOTH b and c</td></tr>
+        <tr><td class="k">chain(a,b,c)</td><td>a &gt;&gt; b &gt;&gt; c (helper)</td></tr>
+      </table>
+      <div class="note">Parallel needs the <b>LocalExecutor</b> (this repo) - the 4 gold tasks run concurrently (Gantt). SequentialExecutor keeps the graph but runs one at a time.</div>
+    </div>
+    <div>
+      <h3>Parallel dbt: isolate artifacts</h3>
+      <pre><span class="c"># each domain task, so parallel dbt runs</span>
+<span class="c"># don't clash on target/run_results.json</span>
+export DBT_TARGET_PATH=target/gold_${domain}
+dbt run --select ${models}</pre>
+      <div class="note ok">Fan-in gate = <code>dbt test --select models/gold tests/gold</code>. Runs only after all four domains succeed.</div>
+    </div>
+  </div>
+
+  <h2>Retries &amp; exponential backoff</h2>
+  <pre>default_args = {
+    <span class="s">"retries"</span>: <span class="f">2</span>, <span class="s">"retry_delay"</span>: duration(minutes=<span class="f">1</span>),
+    <span class="s">"retry_exponential_backoff"</span>: <span class="k">True</span>,        <span class="c"># 1m, 2m, 4m, ... capped</span>
+    <span class="s">"max_retry_delay"</span>: duration(minutes=<span class="f">10</span>),
+    <span class="s">"on_failure_callback"</span>: alert_on_failure,     <span class="c"># fires after retries exhausted</span>
+}
+<span class="c"># the extract is the transient point -&gt; retry harder:</span>
+meltano_run = BashOperator(..., retries=<span class="f">4</span>, retry_delay=duration(seconds=<span class="f">30</span>))</pre>
+  <div class="note"><b>Backoff</b> = wait longer between tries so you don't hammer a struggling service. Retries fix <b>transient</b> failures (blip); they are <b>useless for permanent</b> ones (wrong host, bad SQL) - those just fail N times.</div>
+
+  <h2>Alerting on failure</h2>
+  <pre><span class="k">def</span> <span class="f">alert_on_failure</span>(context):
+    log.error(<span class="s">"[RUNBOOK] FAILED dag=%s task=%s try=%s -&gt; read log, fix, Clear"</span>, ...)
+    <span class="k">if</span> os.environ.get(<span class="s">"SLACK_WEBHOOK_URL"</span>): ...post JSON...   <span class="c"># optional, guarded</span>
+<span class="c"># email: configure [smtp] in airflow.cfg + email_on_failure=True, email=[...]</span></pre>
+
+  <h2>Task states</h2>
+  <table>
+    <thead><tr><th>State</th><th>Means</th><th>You do</th></tr></thead>
+    <tbody>
+      <tr><td class="state">success</td><td>ran clean</td><td>nothing</td></tr>
+      <tr><td class="state">up_for_retry</td><td>failed, will try again (backoff)</td><td>watch - often self-heals</td></tr>
+      <tr><td class="state">failed</td><td>retries exhausted</td><td>read log, fix, rerun</td></tr>
+      <tr><td class="state">upstream_failed</td><td>a parent failed - this was skipped</td><td>fix the PARENT, not this</td></tr>
+      <tr><td class="state">skipped</td><td>a condition/branch skipped it</td><td>usually expected</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="page">
+  <h2>Reading a failed run (the method)</h2>
+  <table>
+    <thead><tr><th>#</th><th>Step</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Find the FIRST <span class="state">failed</span> task (ignore <span class="state">upstream_failed</span>)</td><td>Grid view</td></tr>
+      <tr><td>2</td><td>Scroll to the FIRST <code>ERROR</code> / <code>Traceback</code></td><td>the task's Logs</td></tr>
+      <tr><td>3</td><td>Classify: infra vs data? transient vs permanent?</td><td>the message</td></tr>
+      <tr><td>4</td><td>Fix, then <b>Clear</b> the task (+ downstream) to rerun</td><td>Grid -&gt; Clear</td></tr>
+    </tbody>
+  </table>
+
+  <h2>The two planted failures (debug exercise)</h2>
+  <table>
+    <thead><tr><th>DAG</th><th>Symptom in the log</th><th>Root cause</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td class="k">buggy_pipeline_infra</td><td><code>Failed to resolve 'clickhouse-...invalid'</code>, retries exhausted</td><td>INFRA - ClickHouse host wrong / down (permanent, so retries don't help)</td><td>fix host env / start CH, Clear task</td></tr>
+      <tr><td class="k">buggy_pipeline_data</td><td><code>FAIL assert_margin_zero_tolerance diff=$0.0082</code></td><td>DATA - a zero-tolerance test; Float32 rounding, not a real leak</td><td>widen tolerance to 25.0 (or fix data), Clear task</td></tr>
+    </tbody>
+  </table>
+  <div class="note warn"><b>Not every red test is a data bug.</b> Sometimes the rule is too strict. Read the diff, decide, then fix the data OR the rule.</div>
+
+  <h2>Rerun / Clear / Backfill / Test</h2>
+  <table>
+    <thead><tr><th>Goal</th><th>Command / action</th></tr></thead>
+    <tbody>
+      <tr><td>rerun one task after a fix</td><td><b>Clear</b> the task (it + downstream re-queue)</td></tr>
+      <tr><td>trigger a run now</td><td><code>airflow dags trigger adventureworks_pipeline_parallel</code></td></tr>
+      <tr><td>fill missed dates</td><td><code>airflow dags backfill -s &lt;start&gt; -e &lt;end&gt; &lt;dag&gt;</code></td></tr>
+      <tr><td>test ONE task (no scheduler)</td><td><code>airflow tasks test &lt;dag&gt; &lt;task&gt;</code></td></tr>
+      <tr><td>see task states of a run</td><td><code>airflow tasks states-for-dag-run &lt;dag&gt; &lt;run_id&gt;</code></td></tr>
+    </tbody>
+  </table>
+  <div class="note">Clearing is safe because tasks are <b>idempotent</b> (S15's rule): re-running produces the same result.</div>
+
+  <h2>Runbook template (fill one per DAG - homework)</h2>
+  <div class="fill">DAG: __________________________  owner/on-call: __________________________</div>
+  <div class="fill">If it fails at task ____________________ and the log shows ____________________________________</div>
+  <div class="fill">then the likely cause is ______________________________ (infra / data / transient / permanent)</div>
+  <div class="fill">check: __________________________________________________________________________________</div>
+  <div class="fill">fix: ____________________________________________  then: Clear the task to rerun.</div>
+  <div class="fill">escalate to ____________________ if not green within ____________ (SLA).</div>
+</section>
+</body>
+</html>
